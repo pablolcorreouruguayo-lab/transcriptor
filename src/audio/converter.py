@@ -10,17 +10,14 @@ logger = logging.getLogger(__name__)
 
 def _get_app_base_dir() -> Path:
     """
-    Retorna el directorio raíz de la aplicación de forma portable:
-    - En desarrollo (src/main.py): el directorio del proyecto.
-    - En PyInstaller (onedir): la carpeta que contiene el .exe (sys._MEIPASS es
-      donde PyInstaller extrae los archivos embebidos, pero el directorio del exe
-      es el que contiene 'ffmpeg' y los recursos copiadosjunto al ejecutable).
+    Retorna el directorio base de recursos.
+    En PyInstaller --onedir, los archivos copiados con --add-data van a _internal (sys._MEIPASS).
     """
     if getattr(sys, 'frozen', False):
-        # Ejecutable PyInstaller: sys.executable apunta al .exe
+        if hasattr(sys, '_MEIPASS'):
+            return Path(sys._MEIPASS)
         return Path(sys.executable).resolve().parent
     else:
-        # Desarrollo: sube desde src/audio/ hasta la raíz del proyecto
         return Path(__file__).resolve().parent.parent.parent
 
 
@@ -72,6 +69,7 @@ def get_audio_duration(file_path: str) -> float:
 
     try:
         from pydub import AudioSegment
+        AudioSegment.converter = find_ffmpeg_executable()
         audio = AudioSegment.from_file(file_path)
         return len(audio) / 1000.0
     except Exception as e:

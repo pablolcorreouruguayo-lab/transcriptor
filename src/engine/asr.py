@@ -24,15 +24,21 @@ def _get_models_dir() -> Path:
         Si no existe la carpeta junto al exe, descarga el modelo aquí.
         Una vez descargado, funciona offline permanentemente.
     """
+    portable_models = None
     if getattr(sys, 'frozen', False):
-        # Ejecutable PyInstaller: buscar junto al .exe
-        exe_dir = Path(sys.executable).resolve().parent
+        # Ejecutable PyInstaller: buscar en _internal (sys._MEIPASS) primero, luego junto al .exe
+        if hasattr(sys, '_MEIPASS'):
+            meipass_models = Path(sys._MEIPASS) / "models"
+            if meipass_models.exists():
+                portable_models = meipass_models
+        
+        if portable_models is None:
+            portable_models = Path(sys.executable).resolve().parent / "models"
     else:
         # Desarrollo: buscar en la raíz del proyecto
-        exe_dir = Path(__file__).resolve().parent.parent.parent
+        portable_models = Path(__file__).resolve().parent.parent.parent / "models"
 
-    portable_models = exe_dir / "models"
-    if portable_models.exists():
+    if portable_models and portable_models.exists():
         logger.info(f"Usando modelos desde carpeta portable: {portable_models}")
         return portable_models
 
