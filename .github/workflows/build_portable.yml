@@ -12,9 +12,6 @@ jobs:
       PYTHONIOENCODING: utf8
     
     steps:
-
-    
-    steps:
     - name: Checkout code
       uses: actions/checkout@v4
 
